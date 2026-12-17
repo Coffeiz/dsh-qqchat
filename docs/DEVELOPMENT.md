@@ -6,7 +6,7 @@ QQChat 是 TypeScript 插件，Host 和 Client 一起构建。日常开发不需
 
 ## 环境要求
 
-- Node.js `^22.19.0 || >=24.0.0`
+- Node.js `^24.22.3 || >=26.13.1`
 - 可用的 DSH workspace
 - 需要真实网关验证时，准备 QQ 官方 Bot 凭据；凭据只放在本地 Host 配置中
 

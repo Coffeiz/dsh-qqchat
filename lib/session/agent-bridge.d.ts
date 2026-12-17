@@ -25,7 +25,6 @@ export declare class DshQQBridge {
     private readonly locks;
     private readonly pending;
     private readonly routes;
-    private readonly selections;
     private readonly pendingResets;
     private readonly fileSenders;
     private readonly disposeFileTool;
@@ -61,8 +60,6 @@ export declare class DshQQBridge {
     private ensureTitle;
     private tryResume;
     private agentOptions;
-    private ensureSelection;
-    private selection;
     private requestReset;
     private resetSession;
     private commandHelp;

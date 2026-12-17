@@ -22,7 +22,7 @@ import type { LoggerLike, QQChatConfigInput } from './types.js'
 const qqChatPluginRecordWriters = await loadQQChatPluginRecordWriters()
 
 export const name = 'dsh-qqchat'
-export const inject = ['connection', 'agents', 'agentDefaultModel', 'commands', 'llm', 'tools', 'webServer', 'workspaceRegistry', 'sessionPersistence'] as const
+export const inject = ['connection', 'agents', 'agentDefaultModel', 'commands', 'llm', 'tools', 'webServer', 'workspaceRegistry', 'sessionPersistence', 'sessionData'] as const
 
 export async function apply(ctx: Context, inputConfig: QQChatConfigInput = {}): Promise<void> {
   const config = resolveConfig(inputConfig)

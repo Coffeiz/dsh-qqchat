@@ -19,7 +19,7 @@ test('30 MiB 文件经分片 RPC 完整重组并且只投递一次', async () =>
       }
     },
   } as unknown as QQChatRuntime)
-  const call = async (endpoint: string, payload: unknown) => await rpc(endpoint, payload, new AbortController().signal) as QQChatRpcResult<{ id: string }>
+  const call = async (endpoint: string, payload: unknown) => await rpc(endpoint, payload, new AbortController().signal, {} as Parameters<typeof rpc>[3]) as QQChatRpcResult<{ id: string }>
   const start = await call('chat/upload/start', { chatType: 'group', rowId: 1, filename: 'fixture.dat', size })
   assert.equal(start.ok, true)
   if (!start.ok) return
@@ -44,7 +44,7 @@ test('上传提交将取消信号传给投递，投递取消后释放传输名�
     },
   } as unknown as QQChatRuntime)
   const start = { chatType: 'c2c', rowId: 1, filename: 'fixture.dat', size: 1 }
-  const call = async (endpoint: string, payload: unknown) => await rpc(endpoint, payload, controller.signal) as QQChatRpcResult<{ id: string }>
+  const call = async (endpoint: string, payload: unknown) => await rpc(endpoint, payload, controller.signal, {} as Parameters<typeof rpc>[3]) as QQChatRpcResult<{ id: string }>
   const result = await call('chat/upload/start', start)
   if (!result.ok) assert.fail(result.error.message)
   const { id } = result.value
