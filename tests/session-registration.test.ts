@@ -19,9 +19,9 @@ test('resolves CLI, plugin, and persistence split-tree session copies', async ()
   const cliRequire = createRequire(cliEntry)
   const pluginRequire = createRequire(pluginEntry)
   const persistenceRequire = createRequire(pluginRequire.resolve('@deepseek-ai/dsh-session-persistence'))
-  const cliSession = await import(cliRequire.resolve('@deepseek-ai/dsh-session')) as { appendPluginRecord?: unknown }
-  const pluginSession = await import(pluginRequire.resolve('@deepseek-ai/dsh-session')) as { appendPluginRecord?: unknown }
-  const persistenceSession = await import(persistenceRequire.resolve('@deepseek-ai/dsh-session')) as { appendPluginRecord?: unknown }
+  const cliSession = await import(cliRequire.resolve('@deepseek-ai/dsh-session-store')) as { appendPluginRecord?: unknown }
+  const pluginSession = await import(pluginRequire.resolve('@deepseek-ai/dsh-session-store')) as { appendPluginRecord?: unknown }
+  const persistenceSession = await import(persistenceRequire.resolve('@deepseek-ai/dsh-session-store')) as { appendPluginRecord?: unknown }
 
   assert.equal(resolved, 3)
   assert.equal(typeof cliSession.appendPluginRecord, 'function')

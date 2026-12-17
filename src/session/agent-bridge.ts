@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import type { Context } from '@deepseek-ai/cordis'
-import { installModelSelection } from '@deepseek-ai/dsh-agent'
-import type { AgentHandle, AgentOptions, AgentSetup, ModelSelectionRef } from '@deepseek-ai/dsh-agent'
+import type {} from '@deepseek-ai/dsh-session-data'
+import type { AgentHandle, AgentOptions, AgentSetup } from '@deepseek-ai/dsh-agent'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type { CommandInvocation, CommandRuntime, CommandResult } from '@deepseek-ai/dsh-commands'
@@ -40,7 +40,6 @@ const QQCHAT_MEMORY_SOURCE_KIND = 'qq-chat-memory'
 
 interface AgentPreset { id: string }
 interface AgentPresetService { resolve(id?: string): Promise<AgentPreset>; list(): Promise<AgentPreset[]>; mount(ctx: Context, id: string): Promise<unknown>; recompose(ctx: Context, id: string): Promise<AgentPreset> }
-interface SessionPersistenceService { inspect(id: SessionId): Promise<{ meta: Session['header']; events: readonly SessionEvent[] }> }
 interface SessionTitleService { get(session: Session): unknown; rename(session: Session, title: string): unknown }
 interface WorkspaceRegistryService {
   archivedSessionIds: readonly string[]
@@ -76,7 +75,6 @@ export class DshQQBridge {
   private readonly locks = new Map<string, Promise<unknown>>()
   private readonly pending = new Map<string, PendingReply>()
   private readonly routes = new Map<string, { provider: string; model: string }>()
-  private readonly selections = new Map<string, { ref: ModelSelectionRef; dispose: () => void }>()
   private readonly pendingResets = new Set<string>()
   private readonly fileSenders = new Map<string, { send: QQFileSender; workspace?: string }>()
   private readonly disposeFileTool: () => void
@@ -204,8 +202,6 @@ export class DshQQBridge {
       try { await handle.dispose() } catch {}
     }
     this.handles.clear()
-    for (const selection of this.selections.values()) selection.dispose()
-    this.selections.clear()
     this.pendingResets.clear()
     this.activeActors.clear()
     this.activeAttachments.clear()
@@ -410,7 +406,6 @@ export class DshQQBridge {
     if (sessionId) {
       const live = this.ctx.agents.get(SessionId(sessionId))
       if (live) {
-        this.ensureSelection(live)
         this.ensureTitle(live.session, chatType, row)
         await this.attachToWorkspace(sessionId)
         this.rememberRoute(chatType, row, live, sessionId)
@@ -418,7 +413,6 @@ export class DshQQBridge {
       }
       const resumed = await this.tryResume(sessionId)
       if (resumed) {
-        this.ensureSelection(resumed.agent)
         this.ensureTitle(resumed.agent.session, chatType, row)
         await this.attachToWorkspace(sessionId)
         this.rememberRoute(chatType, row, resumed.agent, sessionId)
@@ -437,7 +431,6 @@ export class DshQQBridge {
       agentOptions: this.agentOptions(), setup: composition.setup,
     })
     this.handles.set(sessionId, handle)
-    this.ensureSelection(handle.agent)
     this.db.setChatSession(chatType, Number(row.id), sessionId)
     await this.attachToWorkspace(sessionId)
     this.ensureTitle(handle.agent.session, chatType, row)
@@ -522,24 +515,6 @@ export class DshQQBridge {
     return options
   }
 
-  private ensureSelection(agent: AgentHandle['agent']): ModelSelectionRef | undefined {
-    const id = String(agent.id)
-    const existing = this.selections.get(id)
-    if (existing) return existing.ref
-    const logged = agent.session.requestHeader()?.config
-    const route = this.routes.get(id)
-      || (logged?.provider && logged.model ? { provider: logged.provider, model: logged.model } : undefined)
-      || (agent.options.provider && agent.options.model ? { provider: agent.options.provider, model: agent.options.model } : undefined)
-    if (!route) return undefined
-    const ref: ModelSelectionRef = { current: route, assembled: undefined }
-    this.selections.set(id, { ref, dispose: installModelSelection(agent.ctx, ref) })
-    return ref
-  }
-
-  private selection(agent: AgentHandle['agent']): ModelSelectionRef | undefined {
-    return this.ensureSelection(agent)
-  }
-
   private requestReset(sessionId: string): void {
     this.pendingResets.add(sessionId)
   }
@@ -551,11 +526,6 @@ export class DshQQBridge {
     if (handle) {
       try { await handle.dispose() } catch {}
       this.handles.delete(sessionId)
-    }
-    const selection = this.selections.get(sessionId)
-    if (selection) {
-      selection.dispose()
-      this.selections.delete(sessionId)
     }
     this.routes.delete(sessionId)
     this.db.setChatSession(chatType, Number(row.id), '')
@@ -605,16 +575,16 @@ export class DshQQBridge {
 
   private async modelCommand(invocation: CommandInvocation): Promise<CommandResult> {
     const agent = invocation.agent as AgentHandle['agent']
-    const ref = this.selection(agent)
-    if (!ref) return { kind: 'error', text: '当前 Session 尚未确定模型路由。' }
+    const current = agent.model.current()
+    if (!current) return { kind: 'error', text: '当前 Session 尚未确定模型路由。' }
     const args = invocation.rawInput.trim()
     if (!args) {
       const providers = this.ctx.llm.listProviders()
-      const models = await this.ctx.llm.listModels(ref.current?.provider || '')
+      const models = await this.ctx.llm.listModels(current.provider || '')
       return {
         kind: 'success',
         text: [
-          `当前模型：${ref.current?.provider}/${ref.current?.model}`,
+          `当前模型：${current.provider}/${current.model}`,
           providers.length ? `可用提供方：${providers.map(provider => provider.id).join(', ')}` : '',
           models.length ? `当前提供方模型：${models.slice(0, 20).map(model => `${model.id}${model.name !== model.id ? `（${model.name}）` : ''}`).join(', ')}` : '',
           '切换用法：/qqmodel provider/model 或 /qqmodel model',
@@ -622,13 +592,13 @@ export class DshQQBridge {
       }
     }
     const separator = args.indexOf('/')
-    const provider = separator > 0 ? args.slice(0, separator).trim() : ref.current?.provider || ''
+    const provider = separator > 0 ? args.slice(0, separator).trim() : current.provider || ''
     const model = separator > 0 ? args.slice(separator + 1).trim() : args
     if (!provider || !model) return { kind: 'error', text: '用法：/qqmodel provider/model' }
     if (!this.ctx.llm.listProviders().some(item => item.id === provider)) {
       return { kind: 'error', text: `未找到提供方：${provider}` }
     }
-    ref.current = { provider, model }
+    agent.model.select({ provider, model })
     this.routes.set(String(agent.id), { provider, model })
     return { kind: 'success', text: `模型已切换：${provider}/${model}\n对话上下文保留，下一轮生效。` }
   }
@@ -658,7 +628,7 @@ export class DshQQBridge {
   }
 
   private statusCommand(agent: AgentHandle['agent']): CommandResult {
-    const current = this.selection(agent)?.current
+    const current = agent.model.current()
     const events = agent.session.snapshotEvents()
     const messages = events.filter(event => event.type === 'user/message' || event.type === 'assistant/message').length
     const last = events.at(-1)
@@ -688,14 +658,11 @@ export class DshQQBridge {
   }
 
   private async persistedPreset(sessionId: string): Promise<string | undefined> {
-    const getService = (this.ctx as unknown as { get?: (name: string) => unknown }).get
-    const persistence = getService?.call(this.ctx, 'sessionPersistence') as SessionPersistenceService | undefined
-    if (!persistence) return undefined
     try {
-      const inspection = await persistence.inspect(SessionId(sessionId))
-      return resolveQQSessionPreset(inspection.meta, inspection.events)
-    } catch (error) {
-      this.logger.debug?.(`[dsh-qqchat] persisted preset lookup skipped: ${error instanceof Error ? error.message : String(error)}`)
+      const data = await this.ctx.sessionData.open(SessionId(sessionId), { mode: 'read' })
+      return resolveQQSessionPreset(data.header, await data.readEvents())
+    } catch {
+      this.logger.debug?.('[dsh-qqchat] 无法读取已保存的会话预设')
       return undefined
     }
   }

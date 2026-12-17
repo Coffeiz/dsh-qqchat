@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { Session } from '@deepseek-ai/dsh-session'
 import type { QQChatDisplayEvent } from '../types.js'
@@ -78,19 +78,9 @@ export function appendQQChatPluginRecord(session: Session, event: QQChatDisplayE
 }
 
 async function loadSessionCopy(require: NodeRequire, loadedPaths: Set<string>): Promise<void> {
-  const resolved = require.resolve('@deepseek-ai/dsh-session')
-  const packageRoot = dirname(dirname(resolved))
-  const candidates = [resolved, join(packageRoot, 'src', 'index.ts'), join(packageRoot, 'src', 'index.js')]
-  for (const candidate of candidates) {
-    let physical: string
-    try { physical = realpathSync(candidate) } catch { continue }
-    if (loadedPaths.has(physical)) continue
-    loadedPaths.add(physical)
-    try {
-      const module = await import(pathToFileURL(physical).href) as PluginRecordModule
-      if (module.appendPluginRecord) pluginRecordWriters.push(module.appendPluginRecord)
-    } catch {
-      // A packaged build may not contain source; its resolved lib entry remains the normal target.
-    }
-  }
+  const physical = realpathSync(require.resolve('@deepseek-ai/dsh-session-store'))
+  if (loadedPaths.has(physical)) return
+  loadedPaths.add(physical)
+  const module = await import(pathToFileURL(physical).href) as PluginRecordModule
+  if (module.appendPluginRecord) pluginRecordWriters.push(module.appendPluginRecord)
 }

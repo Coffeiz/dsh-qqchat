@@ -4,6 +4,7 @@ import type { QQChatDisplayEvent } from '../types.js'
 
 declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap {
+    'qq-chat-reflection': { kind: 'qq-chat-reflection' }
     /** QQ message that should behave as an ordinary DSH user prompt while retaining reliable QQ identity metadata. */
     'qq-user': {
       kind: 'user'

@@ -6,8 +6,8 @@
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/DSH-0.2.2--alpha.3-6f42c1.svg" alt="DSH 0.2.2-alpha.3">
-  <img src="https://img.shields.io/badge/QQChat-0.2.15-2ea44f.svg" alt="QQChat 0.2.15">
+  <img src="https://img.shields.io/badge/DSH-0.3.0--rc.3-6f42c1.svg" alt="DSH 0.3.0-rc.3">
+  <img src="https://img.shields.io/badge/QQChat-0.2.16-2ea44f.svg" alt="QQChat 0.2.16">
   <img src="https://img.shields.io/badge/TypeScript-5.x-3178c6.svg" alt="TypeScript">
 </p>
 
@@ -19,7 +19,7 @@
 
 <p><em>dsh-qqchat 是 DeepSeek Harness（DSH）的 QQ Bot 插件，支持 QQ 群聊、私聊、会话隔离、记忆系统和 DSH 原生命令。</em></p>
 
-<p>当前版本基于 DSH <code>0.2.2-alpha.3</code> 验证，安装插件即可使用，无需修改或重新构建 DSH。</p>
+<p>当前版本基于 DSH <code>0.3.0-rc.3</code> 验证，安装插件即可使用，无需修改或重新构建 DSH。</p>
 
 > 本项目是一个 Vibe Coding 项目，代码质量和工程完整性可能需要改进。如果你发现问题或有更好的实现建议，欢迎提交 [Issue](https://github.com/Coffeiz/dsh-qqchat/issues) 或 [Pull Request](https://github.com/Coffeiz/dsh-qqchat/pulls)。
 
@@ -82,7 +82,7 @@
 
 推荐从 DSH 插件页面安装：打开 **插件 → 添加插件**，输入 `dsh-qqchat` 并选择安装。DSH 会将插件安装到当前部署中；无需在命令行安装。
 
-当前插件版本为 `0.2.15`。安装器不再按 DSH 内部包版本范围拦截插件；这只表示允许尝试安装，不代表所有 DSH 版本都已验证兼容。
+当前插件版本为 `0.2.16`。升级插件前请先将 DSH 更新到 0.3.0-rc.3 或更新版本。
 
 ## 第一次连接 QQ
 
@@ -195,7 +195,7 @@ QQ Session 使用 DSH 原生的 Agent Preset 机制。插件配置中的 preset 
 ## 注意事项
 
 - 需要 QQ 官方 Bot，不支持个人 QQ 账号登录。
-- 当前版本为 `0.2.15`，基于 DSH `0.2.2-alpha.3` 验证。
+- 当前版本为 `0.2.16`，基于 DSH `0.3.0-rc.3` 验证。
 - 富媒体、完整 QQ 表情和部分复杂消息格式可能需要使用兼容模式。
 - 卸载插件不会自动删除已经保存的聊天和记忆数据。
 

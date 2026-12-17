@@ -432,7 +432,7 @@ export class MemoryEngine {
 
   private async generateReflection(route: ModelRoute, system: string, input: unknown, fallbackSessionId: string, maxTokens = this.config.memoryMaxTokens): Promise<unknown> {
     const request = createUserMessage({
-      source: { kind: 'plugin', plugin: 'dsh-qqchat' },
+      source: { kind: 'qq-chat-reflection' },
       content: [{ type: 'text', text: JSON.stringify(input) }],
     })
     const assembler = new BlockAssembler()
