@@ -1,6 +1,9 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-host-webserver'
+import type {} from '@deepseek-ai/dsh-session-persistence'
+import type {} from '@deepseek-ai/dsh-workspace'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type {} from '@deepseek-ai/dsh-commands'
 import type {} from '@deepseek-ai/dsh-client-connection'
@@ -22,7 +25,7 @@ import type { LoggerLike, QQChatConfigInput } from './types.js'
 const qqChatPluginRecordWriters = await loadQQChatPluginRecordWriters()
 
 export const name = 'dsh-qqchat'
-export const inject = ['connection', 'agents', 'agentDefaultModel', 'commands', 'llm', 'tools', 'webServer', 'workspaceRegistry', 'sessionPersistence', 'sessionData'] as const
+export const inject = ['connection', 'agents', 'agentDefaultModel', 'commands', 'llm', 'tools', 'webServer', 'workspaceRegistry', 'sessionPersistence', 'sessionData'] as const satisfies readonly (keyof Context)[]
 
 export async function apply(ctx: Context, inputConfig: QQChatConfigInput = {}): Promise<void> {
   const config = resolveConfig(inputConfig)
