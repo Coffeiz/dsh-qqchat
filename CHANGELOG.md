@@ -8,6 +8,8 @@
 
 - 更新到 DSH 0.4.0-rc.1 开发依赖，在编译时校验宿主服务名称。保留对 DSH 0.3.0-rc.3 的最低版本声明。
 
+**关联 PR** [#18](https://github.com/Coffeiz/dsh-qqchat/pull/18)
+
 ## 0.2.16 · 2026-12-17
 
 ### DSH 兼容性
